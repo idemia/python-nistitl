@@ -137,6 +137,27 @@ class TestParseNist(unittest.TestCase):
         self.assertEqual(msg.TOT,"TOTFORTEST")
         self.assertEqual(msg[0].TCN,"TCN")
 
+    def testEmptyBuffer(self):
+        # An empty buffer must raise a NistException, not a TypeError
+        msg = nistitl.Message()
+        try:
+            msg.parse(b"")
+        except NistException as exc:
+            self.assertEqual(exc.error, nistitl.NistError.NIST_TOO_SHORT)
+        else:
+            self.fail("NistException not raised")
+
+    def testUnterminatedRecord(self):
+        # A type-1 header with no field separator is truncated and must raise
+        # a NistException, not a ValueError
+        msg = nistitl.Message()
+        try:
+            msg.parse(b"1.001:1")
+        except NistException as exc:
+            self.assertEqual(exc.error, nistitl.NistError.NIST_TOO_SHORT)
+        else:
+            self.fail("NistException not raised")
+
 #_______________________________________________________________________________
 class TestTaggedBinary(unittest.TestCase):
     

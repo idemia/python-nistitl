@@ -677,7 +677,12 @@ class Message(object):
                     else:
                         pos_data = -1
                     pos_fs = buffer.find(FS, offset)
-                    new_length = min([x for x in [pos_fs, pos_data] if x >=0]) - offset
+                    positions = [x for x in [pos_fs, pos_data] if x >=0]
+                    if not positions:
+                        # No field separator and no data tag: the record is not
+                        # terminated, so the buffer is truncated.
+                        raise NistException("NIST buffer too short (missing bytes) when parsing record %s" % record, NistError.NIST_TOO_SHORT)
+                    new_length = min(positions) - offset
                     if new_length>length:
                         future_exc = NistException("NIST buffer too long (extra bytes)", NistError.NIST_TOO_LONG)
                         length = new_length
@@ -782,6 +787,9 @@ class Message(object):
         # Check CNT fields (does it match content found during parsing ?)
         i = 0
         CNT = self._records[0]['CNT']
+        if CNT is None:
+            # The type-1 record was never parsed (empty or too short buffer).
+            raise NistException("NIST buffer too short (missing bytes) when parsing record 1", NistError.NIST_TOO_SHORT)
         if len(CNT) != len(self._records):
             raise NistException("Bad CNT tag in record 1 (different number of records)", NistError.BAD_CONTENT)
         for i in range(len(CNT)):
